@@ -3,6 +3,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:io';
+
 import 'package:collection/collection.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
@@ -18,6 +20,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
 import 'package:matrix/encryption/utils/key_verification.dart';
 import 'package:matrix/matrix.dart';
+import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'matrix_sdk_extensions/flutter_matrix_dart_sdk_database/builder.dart';
@@ -160,6 +163,20 @@ abstract class ClientManager {
         appName: AppSettings.applicationName.value,
         appUserModelId: AppConfig.appId,
         guid: AppConfig.windowsNotificationGuid,
+        // Windows reads the toast icon from the IconUri registered for the
+        // AUMID, which the plugin only writes when given an absolute path.
+        // https://github.com/krille-chan/fluffychat/issues/4039
+        iconPath: PlatformInfos.isWindows
+            ? path.join(
+                File(Platform.resolvedExecutable).parent.path,
+                'data',
+                'flutter_assets',
+                'assets',
+                'logo',
+                'mini',
+                'logo_mini.png',
+              )
+            : null,
       );
 
   static Future<void> sendInitNotification(String title, String body) async {
