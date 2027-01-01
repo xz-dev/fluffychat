@@ -6,8 +6,10 @@
 import 'dart:convert';
 
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/settings_notifications/push_rule_extensions.dart';
+import 'package:fluffychat/utils/desktop_autostart.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
@@ -29,6 +31,24 @@ class SettingsNotifications extends StatefulWidget {
 
 class SettingsNotificationsController extends State<SettingsNotifications> {
   bool isLoading = false;
+  bool launchAtStartup = DesktopAutostart.isEnabled;
+
+  Future<void> setLaunchAtStartup(bool enabled) async {
+    await DesktopAutostart.setEnabled(enabled);
+    if (!mounted) return;
+    setState(() {
+      launchAtStartup = DesktopAutostart.isEnabled;
+    });
+  }
+
+  Future<void> setStartHidden(bool enabled) async {
+    await AppSettings.startHidden.setItem(enabled);
+    if (DesktopAutostart.isEnabled) {
+      await DesktopAutostart.setEnabled(true);
+    }
+    if (!mounted) return;
+    setState(() {});
+  }
 
   Future<void> onPusherTap(Pusher pusher) async {
     final delete = await showModalActionPopup<bool>(

@@ -11,6 +11,7 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/start_hidden.dart';
 import 'package:fluffychat/widgets/app_lock.dart';
 import 'package:fluffychat/widgets/fluffy_chat_app.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -65,10 +66,14 @@ class _DesktopTrayState extends State<DesktopTray> with WindowListener {
       Logs().w('Unable to initialize desktop window hooks', e, s);
       return;
     }
-    if (AppSettings.minimizeToTray.value) {
-      // L10n is not available in initState.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _setEnabled(true));
-    }
+    // L10n is not available in initState.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (AppSettings.minimizeToTray.value) await _setEnabled(true);
+      if ((startHiddenRequested || AppSettings.startHidden.value) &&
+          _trayIcon == null) {
+        await _showWindow();
+      }
+    });
   }
 
   @override
@@ -139,10 +144,18 @@ class _DesktopTrayState extends State<DesktopTray> with WindowListener {
         await windowManager.setPreventClose(enabled);
       } catch (e, s) {
         Logs().w('Unable to change close-to-tray behavior', e, s);
+        if (startHiddenRequested || AppSettings.startHidden.value) {
+          await _showWindow();
+        }
         return;
       }
     }
-    if (!enabled || !mounted) return;
+    if (!enabled || !mounted) {
+      if (startHiddenRequested || AppSettings.startHidden.value) {
+        await _showWindow();
+      }
+      return;
+    }
 
     final trayIcon = tray.TrayIcon.create();
     if (trayIcon == null) {
@@ -175,6 +188,7 @@ class _DesktopTrayState extends State<DesktopTray> with WindowListener {
       Logs().w('Unable to show tray icon');
       _removeTrayIcon();
       if (!PlatformInfos.isMacOS) await windowManager.setPreventClose(false);
+      await _showWindow();
       return;
     }
     _subscribeSync();

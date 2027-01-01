@@ -14,6 +14,7 @@ import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/notifications/background_push.dart';
 import 'package:fluffychat/utils/notifications/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/start_hidden.dart';
 import 'package:fluffychat/utils/start_push_foreground_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -42,6 +43,7 @@ void main(List<String> args) => runZonedGuarded(() async {
   );
 
   isIntegrationTest = args.singleOrNull == 'integration_test';
+  startHiddenRequested = args.contains('--hidden');
   if (PlatformInfos.isAndroid) {
     final port = mainIsolateReceivePort = ReceivePort();
     IsolateNameServer.removePortNameMapping(AppConfig.mainIsolatePortName);
@@ -134,7 +136,13 @@ Future<void> startGui(List<Client> clients, SharedPreferences store) async {
     }
   }
 
-  if (PlatformInfos.isDesktop) await windowManager.ensureInitialized();
+  if (PlatformInfos.isDesktop) {
+    await windowManager.ensureInitialized();
+    // The native runner still shows the window first, so this can flash.
+    if (startHiddenRequested || AppSettings.startHidden.value) {
+      await windowManager.hide();
+    }
+  }
 
   if (PlatformInfos.isLinux || PlatformInfos.isWindows) {
     try {

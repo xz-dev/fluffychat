@@ -17,8 +17,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // tray) window of the running one.
   ::CreateMutex(nullptr, TRUE, L"chat.fluffy.fluffychat");
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
+    // Autostart passes --hidden so a second start must not pop the window.
+    const bool hidden =
+        command_line != nullptr && wcsstr(command_line, L"--hidden") != nullptr;
     HWND existing = ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"FluffyChat");
-    if (existing != nullptr) {
+    if (!hidden && existing != nullptr) {
       ::ShowWindow(existing, SW_RESTORE);
       ::SetForegroundWindow(existing);
     }

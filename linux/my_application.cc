@@ -97,10 +97,37 @@ static gboolean my_application_local_command_line(GApplication* application, gch
      return TRUE;
   }
 
+  if (g_application_get_is_remote(application)) {
+    // Let the primary instance handle this command line, including --hidden.
+    return FALSE;
+  }
+
   g_application_activate(application);
   *exit_status = 0;
 
   return TRUE;
+}
+
+// Implements GApplication::command_line for later starts of this unique app.
+static int my_application_command_line(GApplication* application,
+                                       GApplicationCommandLine* command_line) {
+  gint argc = 0;
+  gchar** argv = g_application_command_line_get_arguments(command_line, &argc);
+  gboolean hidden = FALSE;
+  for (gint i = 1; i < argc; ++i) {
+    if (g_strcmp0(argv[i], "--hidden") == 0) hidden = TRUE;
+  }
+  g_strfreev(argv);
+
+  GList* windows = gtk_application_get_windows(GTK_APPLICATION(application));
+  if (windows != nullptr) {
+    // Autostart passes --hidden so a second start must not pop the window.
+    if (!hidden) gtk_window_present(GTK_WINDOW(windows->data));
+    return 0;
+  }
+
+  g_application_activate(application);
+  return 0;
 }
 
 // Implements GApplication::startup.
@@ -130,6 +157,7 @@ static void my_application_dispose(GObject* object) {
 
 static void my_application_class_init(MyApplicationClass* klass) {
   G_APPLICATION_CLASS(klass)->activate = my_application_activate;
+  G_APPLICATION_CLASS(klass)->command_line = my_application_command_line;
   G_APPLICATION_CLASS(klass)->local_command_line = my_application_local_command_line;
   G_APPLICATION_CLASS(klass)->startup = my_application_startup;
   G_APPLICATION_CLASS(klass)->shutdown = my_application_shutdown;
@@ -141,6 +169,6 @@ static void my_application_init(MyApplication* self) {}
 MyApplication* my_application_new() {
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID,
-                                     // No G_APPLICATION_NON_UNIQUE: single instance, see my_application_activate.
+                                     "flags", G_APPLICATION_HANDLES_COMMAND_LINE,
                                      nullptr));
 }

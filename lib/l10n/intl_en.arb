@@ -2867,5 +2867,9 @@
     "groupNameHint": "Cupcake fan club",
     "minimizeToTray": "Minimize to system tray",
     "minimizeToTrayDescription": "Keep running in the background when the window is closed, so you continue to receive notifications.",
-    "quit": "Quit"
+    "quit": "Quit",
+    "launchAtStartup": "Launch at startup",
+    "launchAtStartupDescription": "Start FluffyChat automatically when you log in.",
+    "startHidden": "Start hidden",
+    "startHiddenDescription": "Start in the system tray without showing the window. The window is shown if the tray is unavailable."
 }

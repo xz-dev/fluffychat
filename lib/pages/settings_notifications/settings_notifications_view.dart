@@ -7,6 +7,7 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/settings_notifications/push_rule_extensions.dart';
+import 'package:fluffychat/utils/desktop_autostart.dart';
 import 'package:fluffychat/utils/notifications/background_push.dart';
 import 'package:fluffychat/utils/notifications/push_helper.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -82,6 +83,22 @@ class SettingsNotificationsView extends StatelessWidget {
                       subtitle: L10n.of(context).minimizeToTrayDescription,
                       setting: AppSettings.minimizeToTray,
                       onChanged: DesktopTray.setEnabled,
+                    ),
+                  if (DesktopAutostart.isSupported)
+                    SwitchListTile.adaptive(
+                      value: controller.launchAtStartup,
+                      title: Text(L10n.of(context).launchAtStartup),
+                      subtitle: Text(
+                        L10n.of(context).launchAtStartupDescription,
+                      ),
+                      onChanged: controller.setLaunchAtStartup,
+                    ),
+                  if (PlatformInfos.isDesktop)
+                    SettingsSwitchListTile.adaptive(
+                      title: L10n.of(context).startHidden,
+                      subtitle: L10n.of(context).startHiddenDescription,
+                      setting: AppSettings.startHidden,
+                      onChanged: controller.setStartHidden,
                     ),
                   if (pushRules != null)
                     for (final category in pushCategories) ...[
