@@ -75,6 +75,8 @@ jobs:
           flutter-version-file: .fvmrc
           cache: true
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux desktop plugin dependencies
+        run: sudo apt-get update && sudo apt-get install libgtk-3-dev libx11-dev libxi-dev -y
       - run: flutter pub get
       - run: dart run golden_screenshot:download_apple_fonts
       - run: flutter test

@@ -88,7 +88,7 @@ class MatrixState extends State<Matrix> {
   void setActiveClient(Client? cl) {
     final i = widget.clients.indexWhere((c) => c == cl);
     if (i != -1) {
-      _activeClient = i;
+      setState(() => _activeClient = i);
     } else {
       Logs().w('Tried to set an unknown client ${cl!.userID} as active');
     }
