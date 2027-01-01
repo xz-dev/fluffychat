@@ -13,10 +13,12 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/notifications/push_helper.dart';
+import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
+import 'package:window_manager/window_manager.dart';
 
 bool _vodInitialized = false;
 
@@ -119,6 +121,16 @@ Future<void> notificationTapBackground(
   return;
 }
 
+Future<void> _focusDesktopWindow() async {
+  if (!PlatformInfos.isDesktop) return;
+  try {
+    await windowManager.show();
+    await windowManager.focus();
+  } catch (e, s) {
+    Logs().w('Unable to focus the window from a notification tap', e, s);
+  }
+}
+
 Future<void> notificationTap(
   NotificationResponse notificationResponse, {
   GoRouter? router,
@@ -154,6 +166,7 @@ Future<void> notificationTap(
         return;
       }
       Logs().v('Open room from notification tap', roomId);
+      await _focusDesktopWindow();
       await client.roomsLoading;
       await client.accountDataLoading;
       if (client.getRoomById(RoomId(roomId)) == null) {
@@ -205,8 +218,10 @@ Future<void> notificationTap(
         case FluffyChatNotificationActions.mute:
           await room.setPushRuleState(PushRuleState.mentionsOnly);
         case FluffyChatNotificationActions.open:
+          if (router != null) await _focusDesktopWindow();
           router?.go('/rooms/$roomId?client=${client.clientName}');
         case FluffyChatNotificationActions.enterCall:
+          if (router != null) await _focusDesktopWindow();
           router?.go('/rooms/$roomId?client=${client.clientName}&action=call');
       }
     case NotificationResponseType.notificationDismissed:
